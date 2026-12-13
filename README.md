@@ -3,6 +3,9 @@
 UI tests of the [Toolshop](https://github.com/testsmith-io/practice-software-testing) demo shop
 (tag 2.0, MIT) with Selenium 4, pytest and Selenium Grid. Work in progress.
 
+[![CI](https://github.com/pelin-dragos/ui-selenium-pytest/actions/workflows/ci.yml/badge.svg)](https://github.com/pelin-dragos/ui-selenium-pytest/actions/workflows/ci.yml)
+[Latest Allure report](https://pelin-dragos.github.io/ui-selenium-pytest/)
+
 Needs Docker, Git and [uv](https://docs.astral.sh/uv/).
 
 ```sh
