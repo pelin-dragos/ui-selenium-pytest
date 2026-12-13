@@ -4,25 +4,33 @@ version = "0.1.0"
 description = "UI tests of Toolshop with Selenium, Page Object and Selenium Grid"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.29.0",
     "selenium>=4.55.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers --strict-config"
+addopts = "--strict-markers --strict-config --alluredir=allure-results --clean-alluredir"
 pythonpath = ["src"]
-markers = ["smoke: the few checks that say the application works at all"]
+markers = [
+    "smoke: the few checks that say the application works at all",
+    "case(id, risk): the case ID and risk level of a browser test",
+]
 
 [tool.ruff]
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "S", "PT", "RUF"]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "PT", "RUF", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "Wait for a condition (BasePage.wait_until), never for a fixed time."
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
 # The script runs git and docker with fixed arguments.
-"scripts/*" = ["S603", "S607"]
+# It also waits for services to start, before any test runs.
+"scripts/*" = ["S603", "S607", "TID251"]
 
 [tool.mypy]
 strict = true
@@ -36,5 +44,16 @@ dev = [
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
+
+[tool.coverage.run]
+source = ["shop"]
+# Page objects and browser settings are proven by the browser tests, not by unit tests.
+omit = ["src/shop/pages/*", "src/shop/browsers.py"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

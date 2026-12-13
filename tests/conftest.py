@@ -1,11 +1,9 @@
-from collections.abc import Iterator
+from collections.abc import Generator
 
 import pytest
-from selenium import webdriver
-from selenium.webdriver.remote.webdriver import WebDriver
 
-from shop.browsers import BROWSERS, options_for
-from shop.config import GRID_URL
+from shop.browsers import BROWSERS
+from shop.conventions import problems
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -23,11 +21,22 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
         metafunc.parametrize("browser", chosen)
 
 
-@pytest.fixture
-def driver(browser: str) -> Iterator[WebDriver]:
-    """A new browser session on the Grid for every test, so no state is shared."""
-    session = webdriver.Remote(command_executor=GRID_URL, options=options_for(browser))
-    try:
-        yield session
-    finally:
-        session.quit()
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    cases = []
+    for item in items:
+        if "e2e" in item.path.parts:
+            marker = item.get_closest_marker("case")
+            name = item.nodeid.split("[")[0]
+            cases.append((name, marker.args if marker else None))
+    if found := problems(cases):
+        raise pytest.UsageError("Test conventions:\n  " + "\n  ".join(found))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item,
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Remember each phase's result on the test, so fixtures can see whether it failed."""
+    report = yield
+    setattr(item, f"report_{report.when}", report)
+    return report

@@ -9,5 +9,9 @@ Needs Docker, Git and [uv](https://docs.astral.sh/uv/).
 uv run python scripts/toolshop.py up    # build and start the application and the Grid
 uv run pytest                           # Chrome and Firefox
 uv run pytest --browser firefox         # one browser
+uv run pytest tests/unit --cov          # the helpers, no Docker needed
 uv run python scripts/toolshop.py down
 ```
+
+A failed browser test attaches the address, a screenshot, the page source and, in Chrome, the
+console log to the Allure results in `allure-results/`.

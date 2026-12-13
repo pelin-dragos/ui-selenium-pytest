@@ -13,6 +13,10 @@ from selenium.webdriver.common.options import ArgOptions
 
 BROWSERS = ("chrome", "firefox")
 
+# Each browser opens with its own default size, and a narrow window folds the menu into a
+# button, so both get the same desktop size.
+WINDOW_SIZE = (1366, 900)
+
 # Address the page uses -> compose service that answers it.
 ROUTES = {"localhost:4200": "ui:80", "localhost:8091": "web:80"}
 
@@ -30,6 +34,8 @@ def _chrome() -> ArgOptions:
     options = webdriver.ChromeOptions()
     rules = ", ".join(f"MAP {address} {service}" for address, service in ROUTES.items())
     options.add_argument(f"--host-resolver-rules={rules}")
+    # Keep console messages so a failed test can attach them.
+    options.set_capability("goog:loggingPrefs", {"browser": "ALL"})
     return options
 
 
