@@ -128,3 +128,36 @@ def test_a_dead_browser_does_not_hide_the_failure(attached: dict[str, object]) -
     evidence.attach(driver)
 
     assert "evidence could not be collected" in attached
+
+
+def test_first_buyable_product_skips_rentals_and_empty_stock() -> None:
+    items = [
+        {"id": "1", "name": "gone", "price": 1, "in_stock": False, "is_rental": False},
+        {"id": "2", "name": "rent", "price": 2, "in_stock": True, "is_rental": True},
+        {"id": "3", "name": "saw", "price": 3.5, "in_stock": True, "is_rental": False},
+    ]
+
+    assert api_answering(200, {"data": items}).first_buyable_product().name == "saw"
+
+
+def test_no_buyable_product_is_a_setup_error() -> None:
+    with pytest.raises(SetupError, match="No product"):
+        api_answering(200, {"data": []}).first_buyable_product()
+
+
+@pytest.mark.parametrize(("found", "methods"), [(True, ["GET", "DELETE"]), (False, ["GET"])])
+def test_delete_by_email_deletes_only_an_exact_match(found: bool, methods: list[str]) -> None:
+    seen: list[str] = []
+    email = "qa.a@example.test"
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request.method)
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        user = {"id": "7", "email": email if found else f"x{email}"}
+        return httpx.Response(200, json={"data": [user]})
+
+    client = httpx.Client(base_url="http://api.test", transport=httpx.MockTransport(handle))
+    ToolshopApi(client).delete_customer_by_email(email, "admin-token")
+
+    assert seen == methods

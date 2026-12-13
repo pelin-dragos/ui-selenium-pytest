@@ -8,12 +8,17 @@ from selenium import webdriver
 from selenium.webdriver.remote.webdriver import WebDriver
 
 from shop import config, evidence
-from shop.api import ToolshopApi
+from shop.api import Product, ToolshopApi
 from shop.browsers import WINDOW_SIZE, options_for
 from shop.data import Customer
+from shop.pages.cart import CartPage
+from shop.pages.checkout import CheckoutPage
+from shop.pages.contact import ContactPage
 from shop.pages.header import Header
 from shop.pages.home import HomePage
 from shop.pages.login import LoginPage
+from shop.pages.product import ProductPage
+from shop.pages.register import RegisterPage
 
 
 @pytest.fixture
@@ -30,6 +35,10 @@ def driver(browser: str, request: pytest.FixtureRequest) -> Iterator[WebDriver]:
         session.quit()
 
 
+def admin_token(api: ToolshopApi) -> str:
+    return api.token(config.ADMIN_EMAIL, config.ADMIN_PASSWORD)
+
+
 @pytest.fixture
 def api() -> Iterator[ToolshopApi]:
     with httpx.Client(base_url=config.API_URL, timeout=30) as client:
@@ -44,8 +53,22 @@ def customer(api: ToolshopApi) -> Iterator[Customer]:
     try:
         yield new
     finally:
-        admin = api.token(config.ADMIN_EMAIL, config.ADMIN_PASSWORD)
-        api.delete_customer(customer_id, admin)
+        api.delete_customer(customer_id, admin_token(api))
+
+
+@pytest.fixture
+def unregistered(api: ToolshopApi) -> Iterator[Customer]:
+    """A customer the test registers through the form; removed afterwards if it got that far."""
+    new = Customer(first_name="Grace", last_name="Hopper")
+    try:
+        yield new
+    finally:
+        api.delete_customer_by_email(new.email, admin_token(api))
+
+
+@pytest.fixture
+def product(api: ToolshopApi) -> Product:
+    return api.first_buyable_product()
 
 
 @pytest.fixture
@@ -68,3 +91,28 @@ def signed_in(api: ToolshopApi, customer: Customer, login_page: LoginPage) -> Cu
     """The browser starts signed in as `customer`, without using the form."""
     login_page.sign_in_with_token(api.token(customer.email, customer.password))
     return customer
+
+
+@pytest.fixture
+def cart_page(driver: WebDriver) -> CartPage:
+    return CartPage(driver)
+
+
+@pytest.fixture
+def checkout_page(driver: WebDriver) -> CheckoutPage:
+    return CheckoutPage(driver)
+
+
+@pytest.fixture
+def contact_page(driver: WebDriver) -> ContactPage:
+    return ContactPage(driver)
+
+
+@pytest.fixture
+def product_page(driver: WebDriver) -> ProductPage:
+    return ProductPage(driver)
+
+
+@pytest.fixture
+def register_page(driver: WebDriver) -> RegisterPage:
+    return RegisterPage(driver)

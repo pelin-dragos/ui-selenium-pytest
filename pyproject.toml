@@ -10,7 +10,7 @@ dependencies = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers --strict-config --alluredir=allure-results --clean-alluredir"
+addopts = "--strict-markers --strict-config --numprocesses=4 --alluredir=allure-results --clean-alluredir"
 pythonpath = ["src"]
 markers = [
     "smoke: the few checks that say the application works at all",
@@ -45,6 +45,7 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.7",
 ]
 

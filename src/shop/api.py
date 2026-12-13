@@ -4,6 +4,7 @@ It is not a place to test the API (project 1 does that). It insists on the statu
 so a broken setup is never mistaken for a failed UI test.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -14,6 +15,13 @@ from shop.redact import mask
 
 class SetupError(Exception):
     """The API did not do what a test needs before it can start or clean up."""
+
+
+@dataclass(frozen=True)
+class Product:
+    id: str
+    name: str
+    price: float
 
 
 class ToolshopApi:
@@ -45,3 +53,19 @@ class ToolshopApi:
         through the API, and goes away with the disposable stack."""
         headers = {"Authorization": f"Bearer {admin_token}"}
         self._send("DELETE", f"/users/{customer_id}", {204, 409}, headers=headers)
+
+    def delete_customer_by_email(self, email: str, admin_token: str) -> None:
+        """For an account the application created through its own form. No match, no action."""
+        headers = {"Authorization": f"Bearer {admin_token}"}
+        found = self._send("GET", "/users/search", {200}, params={"q": email}, headers=headers)
+        for user in found.json()["data"]:
+            if user["email"] == email:
+                self.delete_customer(str(user["id"]), admin_token)
+
+    def first_buyable_product(self) -> Product:
+        """A product in stock and not a rental, so a test does not assume one by name."""
+        response = self._send("GET", "/products", {200}, params={"page": 1})
+        for item in response.json()["data"]:
+            if item["in_stock"] and not item["is_rental"]:
+                return Product(str(item["id"]), item["name"], float(item["price"]))
+        raise SetupError("No product in stock on the first page: the test data is missing.")

@@ -15,7 +15,7 @@ from selenium.common.exceptions import (
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.remote.webelement import WebElement
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from shop.config import UI_URL
 
@@ -77,8 +77,14 @@ class BasePage:
         )
 
     def click(self, locator: Locator) -> None:
+        """Click once the element is enabled. A click on a disabled button does nothing and
+        raises nothing, so the test would fail later, somewhere else."""
+
         def attempt(driver: WebDriver) -> bool:
-            driver.find_element(*locator).click()
+            element = driver.find_element(*locator)
+            if not element.is_enabled():
+                return False
+            element.click()
             return True
 
         self.wait_until(attempt, f"{locator[1]} could not be clicked")
@@ -87,3 +93,14 @@ class BasePage:
         element = self.visible(locator)
         element.clear()
         element.send_keys(value)
+
+    def select(self, locator: Locator, value: str) -> None:
+        def attempt(driver: WebDriver) -> bool:
+            Select(driver.find_element(*locator)).select_by_value(value)
+            return True
+
+        self.wait_until(attempt, f"{locator[1]} has no option {value}")
+
+    def texts(self, locator: Locator) -> list[str]:
+        """The texts of all matches right now. Use inside `wait_until`."""
+        return [element.text for element in self.driver.find_elements(*locator)]
